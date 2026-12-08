@@ -105,7 +105,7 @@ jobs:
           #  lo sfondo con l'icona finisce in tutti i popup/dialog di sistema)
           sed -i '/name="AppTheme.NoActionBarLaunch"/,/<\/style>/ s|<item name="android:background">.*</item>|<item name="android:background">@drawable/splash</item>|' android/app/src/main/res/values/styles.xml 2>/dev/null || true
 
-      - name: 8. Inietta WakeLock hardware nativo e plugin salvataggio in Download
+      - name: 8. Inietta WakeLock hardware nativo, Fullscreen e plugin salvataggio in Download
         run: |
           cat << 'EOF_FS' > android/app/src/main/java/com/djdiabolik/boxingtimer/FileSaverPlugin.java
           package com.djdiabolik.boxingtimer;
@@ -203,6 +203,71 @@ jobs:
           }
           EOF_FS
 
+          cat << 'EOF_FULL' > android/app/src/main/java/com/djdiabolik/boxingtimer/FullscreenPlugin.java
+          package com.djdiabolik.boxingtimer;
+
+          import android.app.Activity;
+          import android.view.Window;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "Fullscreen")
+          public class FullscreenPlugin extends Plugin {
+              private boolean isFullscreen = false;
+
+              private void applyFullscreen(boolean enable) {
+                  Activity activity = getActivity();
+                  if (activity == null) return;
+                  Window window = activity.getWindow();
+                  if (window == null) return;
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(window, window.getDecorView());
+                  if (controller == null) return;
+                  if (enable) {
+                      controller.setSystemBarsBehavior(
+                          WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                      );
+                      controller.hide(WindowInsetsCompat.Type.systemBars());
+                  } else {
+                      controller.show(WindowInsetsCompat.Type.systemBars());
+                  }
+              }
+
+              @PluginMethod
+              public void toggle(PluginCall call) {
+                  Activity activity = getActivity();
+                  if (activity == null) {
+                      call.reject("Activity non disponibile");
+                      return;
+                  }
+                  activity.runOnUiThread(() -> {
+                      isFullscreen = !isFullscreen;
+                      applyFullscreen(isFullscreen);
+                      JSObject ret = new JSObject();
+                      ret.put("active", isFullscreen);
+                      call.resolve(ret);
+                  });
+              }
+
+              @Override
+              protected void handleOnResume() {
+                  super.handleOnResume();
+                  if (isFullscreen) {
+                      Activity activity = getActivity();
+                      if (activity != null) {
+                          activity.runOnUiThread(() -> applyFullscreen(true));
+                      }
+                  }
+              }
+          }
+          EOF_FULL
+
           cat << 'EOF_WL' > android/app/src/main/java/com/djdiabolik/boxingtimer/MainActivity.java
           package com.djdiabolik.boxingtimer;
 
@@ -214,6 +279,7 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(FileSaverPlugin.class);
+                  registerPlugin(FullscreenPlugin.class);
                   super.onCreate(savedInstanceState);
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
               }
