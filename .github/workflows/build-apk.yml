@@ -313,14 +313,14 @@ jobs:
           """
 
           content = re.sub(
-              r'([ \t]*)buildTypes\s*\{',
-              signing_block + r'\1buildTypes {',
+              r'([ \t]*release\s*\{)',
+              r'\1\n            signingConfig signingConfigs.release',
               content,
               count=1
           )
           content = re.sub(
-              r'([ \t]*release\s*\{)',
-              r'\1\n            signingConfig signingConfigs.release',
+              r'([ \t]*)buildTypes\s*\{',
+              signing_block + r'\1buildTypes {',
               content,
               count=1
           )
