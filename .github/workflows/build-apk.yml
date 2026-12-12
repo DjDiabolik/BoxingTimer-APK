@@ -32,7 +32,7 @@ jobs:
         run: |
           RAW_NAME=$(jq -r '.name // "Boxing Timer"' manifest.json)
           CLEAN_NAME=$(echo "$RAW_NAME" | sed 's/ /-/g')
-          APP_VERSION=$(grep -oP '(?<=BOXING TIMER v)[^<]+' index.html | head -n1 || true)
+          APP_VERSION=$(grep -oP '(?<=<title>BOXING TIMER v)[^<]+' index.html | head -n1 || true)
           if [ -z "$APP_VERSION" ]; then APP_VERSION="1.0"; fi
           echo "APK_FILENAME=${CLEAN_NAME}.apk" >> $GITHUB_ENV
           echo "APP_NAME_STRING=${RAW_NAME}" >> $GITHUB_ENV
