@@ -1,14 +1,14 @@
-<!-- BOXING TIMER v7.0.1rev10 (Settaggi del Laboratorio completamente scollegati dal caricamento dei preset) -->
+<!-- BOXING TIMER v7.0.1rev11 (Settaggi del Laboratorio completamente scollegati dal caricamento dei preset) -->
 <!DOCTYPE html>
 <html lang="it">
     <head>
         <meta charset="UTF-8" />
-        <link rel="manifest" href="./manifest.json?v=7.0.1rev10" />
+        <link rel="manifest" href="./manifest.json?v=7.0.1rev11" />
         <link rel="icon" type="image/png" href="./maskable_icon_x192.png" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-        <title>BOXING TIMER v7.0.1rev10</title>
+        <title>BOXING TIMER v7.0.1rev11</title>
 
         <style>
             :root {
@@ -638,7 +638,7 @@
                 <div id="section-presets" class="setting-section">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
-                        <h3 style="margin: 0">PRESET ALLENAMENTO (v7.0.1rev10)</h3>
+                        <h3 style="margin: 0">PRESET ALLENAMENTO (v7.0.1rev11)</h3>
                         <button
                             id="btn-refresh-app"
                             onclick="triggerUpdate()"
@@ -1924,6 +1924,24 @@ function calculateTotals() {
                     );
                 };
 
+                const canonicalizePreset = (obj) => {
+                    const sortValue = (val, isRoot) => {
+                        if (Array.isArray(val)) return val.map((item) => sortValue(item, false));
+                        if (val && typeof val === 'object') {
+                            const sorted = {};
+                            Object.keys(val)
+                                .filter((key) => !(isRoot && key === 'window'))
+                                .sort()
+                                .forEach((key) => {
+                                    sorted[key] = sortValue(val[key], false);
+                                });
+                            return sorted;
+                        }
+                        return val;
+                    };
+                    return JSON.stringify(sortValue(obj, true));
+                };
+
                 // Applica i dati importati: va chiamata DOPO che le modifiche a presets/config sono state fatte
                 // (showConfirm non e' bloccante, quindi per il backup completo viene chiamata dentro i callback)
                 const finalizeImport = () => {
@@ -1972,10 +1990,11 @@ function calculateTotals() {
                                     Object.keys(imported.presets).forEach((k) => {
                                         const incoming = imported.presets[k];
                                         if (!isValidConfig(incoming)) return;
+                                        delete incoming.window;
 
                                         if (!presets[k]) {
                                             presets[k] = incoming;
-                                        } else if (JSON.stringify(presets[k]) !== JSON.stringify(incoming)) {
+                                        } else if (canonicalizePreset(presets[k]) !== canonicalizePreset(incoming)) {
                                             let finalName = k;
                                             let count = 1;
                                             while (presets[finalName]) {
